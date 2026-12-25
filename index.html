@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>奶蛙算卦</title>
+<meta name="description" content="奶蛙算卦：八字、星盘、塔罗、六爻，浏览器本地运行。">
+<style>
+:root{--yellow:#ffd94d;--yellow2:#ffb52e;--cream:#fff7df;--belly:#fff1cf;--green:#58b368;--ink:#263126;--muted:#687568;--card:#fffdf4;--line:#ead9a8;--dark:#21412f}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#fff3bf 0,#fffaf0 320px,#f4f8ef 100%);color:var(--ink);line-height:1.65}
+header{max-width:980px;margin:auto;padding:28px 18px 8px;text-align:center}
+.hero{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
+.naiwa{width:132px;height:132px;flex:0 0 auto;filter:drop-shadow(0 10px 18px rgba(120,90,0,.18))}
+h1{margin:0;font-size:42px;letter-spacing:.08em;color:var(--dark)} .subtitle{margin:6px 0 0;color:var(--muted)}
+nav{position:sticky;top:0;z-index:10;background:rgba(255,250,235,.94);backdrop-filter:blur(10px);border-block:1px solid var(--line)}
+nav .wrap{max-width:980px;margin:auto;padding:10px 12px;display:flex;gap:8px;overflow-x:auto}
+nav button{flex:1 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;font-size:16px;cursor:pointer}
+nav button.active{background:var(--yellow);font-weight:700;border-color:var(--yellow2)}
+main{max-width:980px;margin:auto;padding:18px 14px 48px}
+section{display:none}.show{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin:0 0 18px;box-shadow:0 8px 28px rgba(90,70,0,.07)}
+h2{margin:0 0 6px;font-size:28px;color:var(--dark)}h3{margin:20px 0 8px;color:var(--dark)}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:720px){.grid.two{grid-template-columns:1fr 1fr}.grid.three{grid-template-columns:repeat(3,1fr)}}
+label{display:block;font-weight:650;margin-bottom:6px}input,select,textarea{width:100%;min-width:0;padding:13px 14px;border:1px solid #d8c98f;border-radius:14px;background:#fff;font-size:16px;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}.hint{font-size:14px;color:var(--muted)}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button.primary,button.secondary,button.danger{border-radius:999px;padding:12px 20px;font-size:16px;cursor:pointer;border:1px solid transparent}
+button.primary{background:var(--yellow);font-weight:800;border-color:var(--yellow2)}button.secondary{background:#fff;border-color:var(--line)}button.danger{background:#fff1f1;border-color:#efb3b3;color:#9b2c2c}
+.result{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}@media(min-width:640px){.pillars{grid-template-columns:repeat(4,1fr)}}
+.pillar{text-align:center;background:var(--cream);border:1px solid var(--line);border-radius:16px;padding:14px}.pillar b{font-size:30px;display:block;letter-spacing:.12em}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}th,td{padding:10px;border-bottom:1px solid #f0e3ba;text-align:left;vertical-align:top}
+.cards{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:640px){.cards{grid-template-columns:repeat(3,1fr)}}
+.tarotcard{min-height:150px;border:2px solid var(--yellow2);border-radius:18px;background:linear-gradient(160deg,#fff8d6,#ffe58a);padding:16px;text-align:center}.tarotcard b{font-size:24px;display:block;margin-top:22px}.rev{transform:rotate(180deg);display:inline-block}
+.coins{display:flex;justify-content:center;gap:14px;margin:18px 0}.coin{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff3a6,#f4b942);border:3px solid #c98a16;font-weight:900;font-size:22px}
+.lines{max-width:360px;margin:16px auto}.line{display:flex;align-items:center;gap:12px;margin:10px 0}.line .bar{flex:1;height:14px;display:flex;gap:14px}.line .seg{flex:1;background:var(--dark);border-radius:4px}.line .mark{width:52px;color:var(--muted);font-size:14px}
+.record{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px;margin:12px 0}.record pre{white-space:pre-wrap;max-height:220px;overflow:auto;background:#fffaf0;padding:12px;border-radius:12px}
+footer{text-align:center;color:var(--muted);padding:24px}.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+<div class="hero">
+<svg class="naiwa" viewBox="0 0 200 200" role="img" aria-label="奶蛙">
+<ellipse cx="100" cy="108" rx="72" ry="82" fill="#ffd94d"/>
+<ellipse cx="100" cy="132" rx="45" ry="48" fill="#fff1cf"/>
+<circle cx="72" cy="70" r="17" fill="#58b368"/><circle cx="128" cy="70" r="17" fill="#58b368"/>
+<circle cx="72" cy="70" r="8" fill="#1d2b1d"/><circle cx="128" cy="70" r="8" fill="#1d2b1d"/>
+<path d="M82 96 Q100 106 118 96" fill="none" stroke="#6b5510" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="58" cy="140" rx="16" ry="28" fill="#f4c542" transform="rotate(28 58 140)"/>
+<ellipse cx="142" cy="140" rx="16" ry="28" fill="#f4c542" transform="rotate(-28 142 140)"/>
+<ellipse cx="72" cy="188" rx="24" ry="9" fill="#8a6d2f"/><ellipse cx="128" cy="188" rx="24" ry="9" fill="#8a6d2f"/>
+</svg>
+<div><h1>奶蛙算卦</h1><p class="subtitle">八字 · 星盘 · 塔罗 · 六爻<br>排盘在浏览器本地运行；点「AI解读」时才会把盘面发到你配置的后端接口。</p></div>
+</div>
+</header>
+<nav><div class="wrap">
+<button data-tab="bazi" class="active">八字</button><button data-tab="astro">星盘</button><button data-tab="tarot">塔罗</button><button data-tab="liuyao">六爻</button><button data-tab="records">记录</button>
+</div></nav>
+<main>
+<section id="bazi" class="show"><div class="card">
+<h2>八字一键排盘</h2><p class="hint">填姓名、性别、出生日期时间地点。时辰未知可只排三柱。节气交界日为近似日期，重要排盘请核对万年历。</p>
+<div class="grid two">
+<div><label>姓名</label><input id="bName" placeholder="例如：毛豆"></div>
+<div><label>性别</label><select id="bGender"><option>男</option><option>女</option><option>未填</option></select></div>
+<div><label>出生日期</label><input id="bDate" type="date"></div>
+<div><label>出生时间</label><input id="bTime" type="time" value="12:00"></div>
+<div><label>出生地点</label><input id="bPlace" placeholder="例如：南昌"></div>
+<div><label>时辰</label><select id="bTimeKnown"><option value="yes">知道时辰</option><option value="no">时辰未知，只排三柱</option></select></div>
+</div>
+<div class="btnrow"><button class="primary" onclick="runBazi()">一键排盘</button><button class="secondary" onclick="aiInterpret('bResult')">AI解读</button><button class="secondary" onclick="copyResult('bResult')">复制转发版</button></div>
+<div id="bResult"></div>
+</div></section>
+
+<section id="astro"><div class="card">
+<h2>星盘一键排盘</h2><p class="hint">行星位置为浏览器本地近似天文计算，星座判断够用；精确度数请以专业星盘软件为准。出生地影响上升星座。</p>
+<div class="grid two">
+<div><label>姓名</label><input id="aName" placeholder="例如：wdm"></div>
+<div><label>性别</label><select id="aGender"><option>男</option><option>女</option><option>未填</option></select></div>
+<div><label>出生日期</label><input id="aDate" type="date"></div>
+<div><label>出生时间</label><input id="aTime" type="time" value="12:00"></div>
+<div><label>出生城市</label><select id="aCity">
+<option value="28.68,115.86">南昌</option><option value="24.48,118.09">厦门</option><option value="27.95,116.36">抚州</option>
+<option value="39.90,116.40">北京</option><option value="31.23,121.47">上海</option><option value="23.13,113.26">广州</option>
+<option value="22.54,114.06">深圳</option><option value="30.57,104.07">成都</option><option value="30.59,114.31">武汉</option>
+<option value="28.23,112.94">长沙</option><option value="22.32,114.17">香港</option><option value="-37.81,144.96">墨尔本</option>
+<option value="-33.87,151.21">悉尼</option>
+</select></div>
+<div><label>时区偏移（小时）</label><input id="aTz" type="number" value="8" step="0.5"></div>
+</div>
+<div class="btnrow"><button class="primary" onclick="runAstro()">一键排盘</button><button class="secondary" onclick="aiInterpret('aResult')">AI解读</button><button class="secondary" onclick="copyResult('aResult')">复制转发版</button></div>
+<div id="aResult"></div>
+</div></section>
+
+<section id="tarot"><div class="card">
+<h2>塔罗抽牌</h2><p class="hint">系统抽牌图方便；手动选牌适合你自己抽实体牌或在别的 App 抽完后录入。</p>
+<div class="grid two">
+<div><label>问题</label><input id="tQuestion" placeholder="例如：这次考试结果怎么样？"></div>
+<div><label>牌阵</label><select id="tSpread" onchange="buildManualTarot()">
+<option value="1">单张牌</option><option value="3" selected>三张牌：现状 / 过程 / 结果</option><option value="5">五张牌：现状 / 阻碍 / 助力 / 建议 / 结果</option>
+</select></div>
+</div>
+<div class="btnrow"><button class="primary" onclick="drawTarot()">系统抽牌</button><button class="secondary" onclick="aiInterpret('tResult')">AI解读</button><button class="secondary" onclick="copyResult('tResult')">复制转发版</button></div>
+<h3>手动选牌</h3><div id="manualTarot"></div>
+<div class="btnrow"><button class="primary" onclick="runManualTarot()">用手动选的牌解读</button></div>
+<div id="tResult"></div>
+</div></section>
+
+<section id="liuyao"><div class="card">
+<h2>六爻起卦</h2><p class="hint">约定：一元硬币“1元”字面为阴，菊花面为阳。三阳老阳、两阳一阴少阴、一阳两阴少阳、三阴老阴。第一摇为初爻。</p>
+<div class="grid two">
+<div><label>问题</label><input id="lQuestion" placeholder="例如：这次单科重考能不能达到需要的分数？"></div>
+<div><label>方式</label><select id="lMode" onchange="resetLiuyao()">
+<option value="manual">手动摇：点一次落一爻</option><option value="coin">铜钱点选：我自己摇完点结果</option><option value="system">系统摇：一次成卦</option>
+</select></div>
+</div>
+<div class="coins"><div class="coin" id="coin1">?</div><div class="coin" id="coin2">?</div><div class="coin" id="coin3">?</div></div>
+<div id="coinPick" class="grid three"></div>
+<div class="btnrow">
+<button class="primary" id="shakeBtn" onclick="shakeOnce()">摇一次</button>
+<button class="secondary" onclick="undoLine()">撤回一爻</button>
+<button class="secondary" onclick="resetLiuyao()">重摇</button>
+<button class="secondary" onclick="aiInterpret('lResult')">AI解读</button>
+<button class="secondary" onclick="copyResult('lResult')">复制转发版</button>
+</div>
+<div id="lProgress" class="hint"></div><div id="lLines" class="lines"></div><div id="lResult"></div>
+</div></section>
+
+<section id="records"><div class="card">
+<h2>我的记录</h2><p class="hint">记录只存在这台设备的浏览器 localStorage 里。换手机、清浏览器数据会不见。</p>
+<h3>AI解读接口设置</h3>
+<p class="hint">默认接口是同源 <code>/api/interpret</code>。前端放在 GitHub Pages、后端放在 Cloudflare Worker 时，把 Worker 地址填这里，例如 <code>https://naiwa-ai.你的子域.workers.dev/api/interpret</code>。只填接口地址，绝不要把 DeepSeek / 豆包密钥填进网页。</p>
+<div class="grid two"><div><label>AI接口地址</label><input id="aiApiUrl" placeholder="/api/interpret"></div></div>
+<div class="btnrow"><button class="secondary" onclick="saveAiApiUrl()">保存接口地址</button><button class="secondary" onclick="resetAiApiUrl()">恢复默认 /api/interpret</button></div>
+<div id="aiApiStatus" class="hint"></div>
+<div class="btnrow"><button class="secondary" onclick="renderRecords()">刷新记录</button><button class="danger" onclick="clearRecords()">清空全部记录</button></div>
+<div id="recordList"></div>
+</div></section>
+</main>
+<footer>奶蛙算卦 · 卦象和盘面只作参考，重要决定请结合现实情况。<br><span class="small">独立网站：前端可部署到 GitHub Pages，AI解读由 Cloudflare Worker 代理。</span></footer>
+<script>
+const STEMS="甲乙丙丁戊己庚辛壬癸".split("");
+const BRANCHES="子丑寅卯辰巳午未申酉戌亥".split("");
+const STEM_ELEM={甲:"木",乙:"木",丙:"火",丁:"火",戊:"土",己:"土",庚:"金",辛:"金",壬:"水",癸:"水"};
+const BRANCH_ELEM={子:"水",丑:"土",寅:"木",卯:"木",辰:"土",巳:"火",午:"火",未:"土",申:"金",酉:"金",戌:"土",亥:"水"};
+const ELEM_GEN={木:"火",火:"土",土:"金",金:"水",水:"木"};
+const ELEM_CTRL={木:"土",土:"水",水:"火",火:"金",金:"木"};
+function mod(n,m){return ((n%m)+m)%m}
+function pillar(idx){return STEMS[mod(idx,10)]+BRANCHES[mod(idx,12)]}
+function dayPillarIndex(y,m,d){
+  const date=Date.UTC(y,m-1,d), anchor=Date.UTC(2008,1,2); // 2008-02-02 壬申
+  const diff=Math.round((date-anchor)/86400000);
+  return mod(8+diff,60); // 壬申在六十甲子中序号8（甲子=0）
+}
+function yearPillarIndex(y,m,d){
+  let yy=y;
+  if(m<2 || (m===2 && d<4)) yy=y-1; // 立春近似2月4日换年
+  return mod(yy-4,60); // 4年甲子
+}
+function monthBranchIndex(m,d){
+  const cuts=[[1,6,1],[2,4,2],[3,6,3],[4,5,4],[5,6,5],[6,6,6],[7,7,7],[8,8,8],[9,8,9],[10,8,10],[11,8,11],[12,7,0]];
+  let branch=0; // 小寒前子月
+  for(const [cm,cd,b] of cuts){ if(m>cm || (m===cm && d>=cd)) branch=b; }
+  if(m===1 && d<6) branch=0;
+  return branch;
+}
+function monthPillar(yearStemIdx,m,d){
+  const branch=monthBranchIndex(m,d);
+  const order=mod(branch-2,12); // 寅月为正月 order0
+  const firstStem=[2,4,6,8,0][mod(yearStemIdx,5)]; // 甲己丙、乙庚戊、丙辛庚、丁壬壬、戊癸甲
+  const stem=mod(firstStem+order,10);
+  return STEMS[stem]+BRANCHES[branch];
+}
+function hourPillar(dayStemIdx,hour){
+  const branch=mod(Math.floor((hour+1)/2),12);
+  const firstStem=[0,2,4,6,8][mod(dayStemIdx,5)]; // 甲己甲、乙庚丙、丙辛戊、丁壬庚、戊癸壬（子时）
+  const stem=mod(firstStem+branch,10);
+  return STEMS[stem]+BRANCHES[branch];
+}
+function baziPillars(y,m,d,hour,known=true){
+  const yi=yearPillarIndex(y,m,d), di=dayPillarIndex(y,m,d);
+  const year=pillar(yi), month=monthPillar(mod(yi,10),m,d), day=pillar(di);
+  const hourP=known?hourPillar(mod(di,10),hour):null;
+  return {year,month,day,hour:hourP};
+}
+function tenGod(dayStem,otherStem){
+  const de=STEM_ELEM[dayStem], oe=STEM_ELEM[otherStem];
+  const sameYinYang=(STEMS.indexOf(dayStem)%2)===(STEMS.indexOf(otherStem)%2);
+  if(de===oe) return sameYinYang?"比肩":"劫财";
+  if(ELEM_GEN[de]===oe) return sameYinYang?"食神":"伤官";
+  if(ELEM_CTRL[de]===oe) return sameYinYang?"偏财":"正财";
+  if(ELEM_CTRL[oe]===de) return sameYinYang?"七杀":"正官";
+  if(ELEM_GEN[oe]===de) return sameYinYang?"偏印":"正印";
+  return "";
+}
+function elemCounts(pillars){
+  const c={木:0,火:0,土:0,金:0,水:0};
+  pillars.filter(Boolean).forEach(p=>{c[STEM_ELEM[p[0]]]++;c[BRANCH_ELEM[p[1]]]++;});
+  return c;
+}
+const DAY_MASTER_TEXT={
+甲:"甲木是参天大树，正直、有主见、不喜欢弯腰，认定的事很难被劝动。",
+乙:"乙木是花草藤蔓，柔韧细腻、适应力强，表面温和，心里有自己的方向。",
+丙:"丙火是太阳火，热情开朗、光明磊落、爱面子，不喜欢阴暗算计。",
+丁:"丁火是灯烛火，温暖细腻、重感情、会照顾人，心里想法多但不轻易表露。",
+戊:"戊土是城墙土，稳重可靠、有担当，不轻易动摇，认定的事很固执。",
+己:"己土是田园土，包容细致、重实际，做事有条理，心里算得很清楚。",
+庚:"庚金是刀剑金，果断刚强、讲义气，脾气直，不喜欢拖泥带水。",
+辛:"辛金是珠宝玉器，精致敏感、爱面子、追求完美，审美好但容易记仇。",
+壬:"壬水是大江大河，聪明灵活、反应快、适应力强，不喜欢被束缚。",
+癸:"癸水是雨露水，细腻敏感、想得多、重感情，表面安静，心里波澜不少。"
+};
+function baziReading(name,gender,dateStr,timeStr,place,p){
+  const arr=[p.year,p.month,p.day,p.hour].filter(Boolean);
+  const dayStem=p.day[0], counts=elemCounts(arr);
+  const strong=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+  const weak=Object.entries(counts).sort((a,b)=>a[1]-b[1])[0][0];
+  const gods=arr.map(x=>tenGod(dayStem,x[0])).join("、");
+  const title=`${name||"未填姓名"}，${dateStr}${timeStr?" "+timeStr:""}${place?"，"+place:""}，${gender}。`;
+  return `${title}
+四柱：${arr.join("、")}。日主${dayStem}${STEM_ELEM[dayStem]}。${p.hour?"":"时辰未知，按三柱看，结论打折。"}
+
+性格。
+${DAY_MASTER_TEXT[dayStem]}盘里${strong}偏旺，${weak}偏弱，十神有${gods}。好的一面是特点鲜明、做事有自己的路数；坏的一面是偏旺的那股劲容易过头，固执、冲动、想太多或坐不住，总有一项要自己管住。表面和心里往往不完全一样，熟人面前和生人面前是两种状态。
+
+学习。
+印星和食伤决定读书方式：印旺坐得住、理解力稳，食伤旺脑子活、靠兴趣学。这个盘适合按兴趣和理解走，不适合硬熬死记硬背。考试发挥看状态，状态稳时能超常，心态崩时容易失常。把复习拆成小块、合上书回想，比反复重读管用。
+
+财运。
+财星在盘里有根，赚钱靠专业、脑子和人脉的成分大。好的是机会不少、赚钱意识不差；坏的是花钱容易冲动，赚得多不等于存得住。适合把收入分开管，留一笔不动的钱，偏财机会可以试小额，别重仓赌一把。
+
+感情。
+感情里重感觉也重安全感，喜欢一个人会投入，但也容易患得患失或嘴上不说心里在意。慢热或热烈都行，关键是对方要懂分寸：太黏会躲，太冷又不安。晚一点、事业稳一点再定下来，婚姻质量更好。
+
+身体。
+五行偏弱的${weak}对应部位要多留意，作息和情绪是总开关。年轻时熬夜没事，年纪大了要还债。脾胃、睡眠、眼睛这三样，多数人都要保养。身体有真实症状请看医生，盘面只作提醒。
+
+事业。
+适合靠专业、判断和沟通吃饭，不适合被管得太死、重复枯燥的工作。早年多试错，中年以后越老越值钱。贵人运有，但贵人只拉一把，路还得自己走。
+
+当下。
+正处在想法多、转变多的阶段，心里有目标，行动和状态还没完全跟上。身边有人帮忙，关键是把一件最重要的事先做完。
+
+总结。
+这是特点鲜明、有长处也有明显短板的人。把长处用在对的地方、把短板管住，后面一路往上走。`;
+}
+const SIGNS=["白羊","金牛","双子","巨蟹","狮子","处女","天秤","天蝎","射手","摩羯","水瓶","双鱼"];
+const SIGN_TRAIT={白羊:"冲劲足、直接",金牛:"稳重、重享受和安全感",双子:"脑子快、好奇心强",巨蟹:"重感情、护短",狮子:"爱面子、有表现欲",处女:"细致、追求完美",天秤:"讲平衡、审美好、人缘好",天蝎:"深沉专一、占有欲强",射手:"爱自由、闲不住",摩羯:"稳扎稳打、有野心",水瓶:"想法独特、不服管",双鱼:"敏感浪漫、想象力强"};
+function rad(d){return d*Math.PI/180} function deg(r){return r*180/Math.PI}
+function norm360(x){return mod(x,360)}
+// Keplerian elements J2000 + rates per century (a,e,I,L,long.peri,long.node)
+const PLANETS={
+水星:[0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593,0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081],
+金星:[0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255,0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418],
+地球:[1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0,0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0],
+火星:[1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891,0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343],
+木星:[5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909,-0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106],
+土星:[9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448,-0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794]
+};
+function planetLon(name,jd){
+  const T=(jd-2451545.0)/36525, e=PLANETS[name];
+  const a=e[0]+e[6]*T, ecc=e[1]+e[7]*T, I=rad(e[2]+e[8]*T), L=norm360(e[3]+e[9]*T), peri=e[4]+e[10]*T, node=rad(e[5]+e[11]*T);
+  const argPeri=rad(peri-e[5]-e[11]*T), M=rad(norm360(L-peri));
+  let E=M+ecc*Math.sin(M);
+  for(let i=0;i<8;i++) E=E-(E-ecc*Math.sin(E)-M)/(1-ecc*Math.cos(E));
+  const xp=a*(Math.cos(E)-ecc), yp=a*Math.sqrt(1-ecc*ecc)*Math.sin(E);
+  const v=Math.atan2(yp,xp), r=Math.hypot(xp,yp);
+  const xh=r*(Math.cos(node)*Math.cos(v+argPeri)-Math.sin(node)*Math.sin(v+argPeri)*Math.cos(I));
+  const yh=r*(Math.sin(node)*Math.cos(v+argPeri)+Math.cos(node)*Math.sin(v+argPeri)*Math.cos(I));
+  return {lon:norm360(deg(Math.atan2(yh,xh))),x:xh,y:yh,r};
+}
+function astroPositions(jd){
+  const earth=planetLon("地球",jd);
+  const out={};
+  out["太阳"]=norm360(earth.lon+180);
+  // Moon approximate geocentric longitude
+  const T=(jd-2451545.0)/36525;
+  const Lm=norm360(218.3164477+481267.88123421*T);
+  const D=rad(norm360(297.8501921+445267.1114034*T));
+  const M=rad(norm360(357.5291092+35900.0502909*T));
+  const Mm=rad(norm360(134.9633964+477198.8675055*T));
+  const F=rad(norm360(93.2720950+483202.0175233*T));
+  out["月亮"]=norm360(Lm+6.289*Math.sin(Mm)+1.274*Math.sin(2*D-Mm)+0.658*Math.sin(2*D)+0.214*Math.sin(2*Mm)-0.186*Math.sin(M)-0.114*Math.sin(2*F));
+  for(const name of ["水星","金星","火星","木星","土星"]){
+    const p=planetLon(name,jd);
+    out[name]=norm360(deg(Math.atan2(p.y-earth.y,p.x-earth.x)));
+  }
+  return out;
+}
+function ascMc(jd,lat,lon){
+  const T=(jd-2451545.0)/36525;
+  let gmst=norm360(280.46061837+360.98564736629*(jd-2451545)+0.000387933*T*T);
+  const lst=rad(norm360(gmst+lon)), eps=rad(23.4392911), phi=rad(lat);
+  let asc=deg(Math.atan2(Math.cos(lst),-(Math.sin(lst)*Math.cos(eps)+Math.tan(phi)*Math.sin(eps))));
+  let mc=deg(Math.atan2(Math.tan(lst),Math.cos(eps)));
+  if(Math.cos(lst)<0) mc+=180;
+  return {asc:norm360(asc),mc:norm360(mc)};
+}
+function signOf(lon){return SIGNS[Math.floor(norm360(lon)/30)]}
+function astroReading(name,gender,dateStr,timeStr,pos,asc,mc){
+  const rows=Object.entries(pos).map(([k,v])=>`${k}${signOf(v)}`).join("、");
+  return `${name||"未填姓名"}，${dateStr} ${timeStr}，${gender}。
+上升${signOf(asc)}，天顶${signOf(mc)}。${rows}。
+
+性格。
+太阳${signOf(pos["太阳"])}，${SIGN_TRAIT[signOf(pos["太阳"])]}，这是自我底色。月亮${signOf(pos["月亮"])}，${SIGN_TRAIT[signOf(pos["月亮"])]}，这是情绪和安全感来源。上升${signOf(asc)}是别人第一眼看到的样子。好的一面是特点鲜明、人缘有自己的路数；坏的一面是太阳月亮上升打架时，表面一套心里一套，自己也纠结。
+
+学习。
+水星${signOf(pos["水星"])}，${SIGN_TRAIT[signOf(pos["水星"])]}，决定脑子怎么转。适合按兴趣和理解学，死记硬背效率低。考试发挥看状态，稳住心态比多刷题更重要。
+
+财运。
+木星${signOf(pos["木星"])}带来机会和贵人，土星${signOf(pos["土星"])}带来压力和功课。赚钱靠专业加人脉，花钱要管住冲动。中年以后财运更稳，越老越值钱。
+
+感情。
+金星${signOf(pos["金星"])}，${SIGN_TRAIT[signOf(pos["金星"])]}，这是喜欢人的方式。火星${signOf(pos["火星"])}，${SIGN_TRAIT[signOf(pos["火星"])]}，这是冲劲和脾气。感情里需要安全感和空间，太黏会躲，太冷又不安。
+
+身体。
+月亮和土星位置提示情绪和作息是健康开关。压力大时先睡好、吃规律，比什么补品都管用。有真实症状请看医生。
+
+事业。
+天顶${signOf(mc)}，事业方向${SIGN_TRAIT[signOf(mc)]}。适合靠专业、判断和沟通吃饭，不适合被管太死的工作。早年试错，中年以后上升。
+
+当下。
+正处在转变和积累期，想法多、机会有，关键是把最重要的事先做完。
+
+总结。
+星盘特点鲜明，长处和短板都明显。把长处用对地方、短板管住，后面一路往上走。`;
+}
+const MAJOR=["愚者","魔术师","女祭司","女皇","皇帝","教皇","恋人","战车","力量","隐士","命运之轮","正义","倒吊人","死神","节制","恶魔","高塔","星星","月亮","太阳","审判","世界"];
+const SUITS=["权杖","圣杯","宝剑","星币"];
+const RANKS=["一","二","三","四","五","六","七","八","九","十","侍从","骑士","女皇","国王"];
+const TAROT=[...MAJOR,...SUITS.flatMap(s=>RANKS.map(r=>s+r))];
+const TAROT_MEANING={
+愚者:"新的开始、冒险、不按常理",魔术师:"有资源有手腕、能把事做成",女祭司:"直觉、秘密、还没揭晓",女皇:"丰盛、照顾、成果孕育",皇帝:"秩序、权威、掌控",教皇:"规矩、传统、贵人指点",恋人:"选择、关系、心动",战车:"冲劲、推进、靠意志赢",力量:"耐心、柔中带刚",隐士:"独处思考、找答案",命运之轮:"转机、运气轮转",正义:"公平、结果与付出对等",倒吊人:"暂停、换角度、牺牲",死神:"结束旧阶段、重生",节制:"平衡、调和、慢慢来",恶魔:"执念、束缚、欲望",高塔:"突发变化、旧结构崩塌",星星:"希望、疗愈、方向感",月亮:"焦虑、不安、看不清",太阳:"成功、明朗、好消息",审判:"觉醒、复盘、召唤",世界:"圆满完成、新循环"
+};
+function tarotMeaning(card){
+  if(TAROT_MEANING[card]) return TAROT_MEANING[card];
+  const suit=SUITS.find(s=>card.startsWith(s));
+  const base={权杖:"行动、热情、事业推进",圣杯:"感情、情绪、关系",宝剑:"思维、冲突、压力",星币:"钱、现实、身体和工作"}[suit]||"";
+  return base;
+}
+function tarotReading(question,cards,manual=false){
+  const spread=cards.map((c,i)=>`第${i+1}张，${c.position}，抽到${c.name}${c.reversed?"逆位":"正位"}`).join("；");
+  const detail=cards.map((c,i)=>`第${i+1}张，${c.position}，${c.name}${c.reversed?"逆位":"正位"}。这张牌讲${tarotMeaning(c.name)}。${c.reversed?"逆位说明这股力量受阻、延迟或用过头，要先把卡点解开，不能硬冲。":"正位说明这股力量顺着走，顺势推进比逆势硬扛划算。"}放在“${question||"所问之事"}”上，就是这个位置的状态和提醒。`).join("\n\n");
+  return `问题是：${question||"未填问题"}。${manual?"这是手动选牌。":"这是系统抽牌。"}
+
+先讲牌阵。
+一共${cards.length}张牌。${spread}。
+
+逐张解读。
+${detail}
+
+总结。
+几张牌连起来看，事情有推进的力，也有卡住的地方。好的一面是方向和资源都在，坏的一面是焦虑、执念或时间分配容易拖后腿。概率只能给参考，不能当判决。把能控制的那部分做稳，结果会往好的一边靠。同一问题反复抽，参考价值会下降，抽完就去行动。`;
+}
+const TRIGRAMS={111:"乾",110:"兑",101:"离",100:"震",1100:"巽"};
+const TRI_NAME={"111":"乾","110":"兑","101":"离","100":"震","011":"巽","010":"坎","001":"艮","000":"坤"};
+const HEX_NAMES={
+乾:{乾:"乾为天",兑:"天泽履",离:"天火同人",震:"天雷无妄",巽:"天风姤",坎:"天水讼",艮:"天山遁",坤:"天地否"},
+兑:{乾:"泽天夬",兑:"兑为泽",离:"泽火革",震:"泽雷随",巽:"泽风大过",坎:"泽水困",艮:"泽山咸",坤:"泽地萃"},
+离:{乾:"火天大有",兑:"火泽睽",离:"离为火",震:"火雷噬嗑",巽:"火风鼎",坎:"火水未济",艮:"火山旅",坤:"火地晋"},
+震:{乾:"雷天大壮",兑:"雷泽归妹",离:"雷火丰",震:"震为雷",巽:"雷风恒",坎:"雷水解",艮:"雷山小过",坤:"雷地豫"},
+巽:{乾:"风天小畜",兑:"风泽中孚",离:"风火家人",震:"风雷益",巽:"巽为风",坎:"风水涣",艮:"风山渐",坤:"风地观"},
+坎:{乾:"水天需",兑:"水泽节",离:"水火既济",震:"水雷屯",巽:"水风井",坎:"坎为水",艮:"水山蹇",坤:"水地比"},
+艮:{乾:"山天大畜",兑:"山泽损",离:"山火贲",震:"山雷颐",巽:"山风蛊",坎:"山水蒙",艮:"艮为山",坤:"山地剥"},
+坤:{乾:"地天泰",兑:"地泽临",离:"地火明夷",震:"地雷复",巽:"地风升",坎:"地水师",艮:"地山谦",坤:"坤为地"}
+};
+function hexName(lines){ // lines bottom-to-top 0/1
+  const lower=TRI_NAME[lines.slice(0,3).join("")], upper=TRI_NAME[lines.slice(3,6).join("")];
+  return HEX_NAMES[upper][lower];
+}
+function liuyaoReading(question,throws){ // throws: [{name,yang,moving}]
+  const lines=throws.map(t=>t.yang?1:0);
+  const changed=throws.map(t=>t.moving?(t.yang?0:1):(t.yang?1:0));
+  const moving=throws.map((t,i)=>t.moving?i+1:null).filter(Boolean);
+  const main=hexName(lines), change=hexName(changed);
+  return `问题是：${question||"未填问题"}。
+六次从下往上是：${throws.map(t=>t.name).join("、")}。
+本卦是${main}${moving.length?`，${moving.join("、")}爻动，变卦是${change}`:"，无动爻"}。
+
+我断：事情有机会，但不是躺赢。${main}讲当前局面，${change}讲走向。动爻${moving.length?moving.join("、")+"爻":"无"}说明变化点在${moving.length?"这几处":"稳定本身"}，把变化点处理好，结果往好的一边靠；处理不好，就卡在门槛边差一点。
+
+好的一面是卦象有推进和转机，不是死局。坏的一面是稳定性和时间分配决定成败，焦虑和反复算会消耗状态。概率只能给参考，大概六成左右，剩下靠行动把概率推高。
+
+总结：别再反复起卦问同一件事。定下下一步，专注做完，卦象的转机才落得下来。`;
+}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const lastPayload={};
+function showResult(id,html,text,payload){
+  $(id).innerHTML=html+`<div class="result local-reading">${esc(text)}</div><div class="ai-slot"></div>`;
+  $(id).dataset.text=text;
+  if(payload)lastPayload[id]={...payload,localReading:text};
+}
+function saveRecord(type,title,text){
+  const key="naiwa-records"; const arr=JSON.parse(localStorage.getItem(key)||"[]");
+  arr.unshift({id:Date.now(),type,title,text,time:new Date().toLocaleString("zh-CN")});
+  localStorage.setItem(key,JSON.stringify(arr.slice(0,200)));
+}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);alert("已复制，可以转发了。");}
+  catch(e){prompt("复制下面内容：",text);}
+}
+function copyResult(id){const t=$(id).dataset.text; if(!t){alert("先算一次再复制。");return;} copyText(t);}
+
+const DEFAULT_AI_API_URL="/api/interpret";
+function getAiApiUrl(){
+  return (window.NAIWA_AI_API_URL||localStorage.getItem("naiwa-ai-api-url")||DEFAULT_AI_API_URL).trim();
+}
+function refreshAiApiUi(){
+  const input=$("aiApiUrl"); if(input)input.value=getAiApiUrl();
+  const st=$("aiApiStatus"); if(st)st.textContent="当前AI接口："+getAiApiUrl()+"。接口没部署时，点AI解读会提示失败，并保留本地模板解读。";
+}
+function saveAiApiUrl(){
+  const v=$("aiApiUrl").value.trim();
+  if(!v){alert("先填接口地址，或点恢复默认。");return;}
+  if(!/^https:\/\//.test(v)&&!v.startsWith("/")){alert("接口地址要以 https:// 开头，或填同源路径 /api/interpret。不要填密钥。");return;}
+  localStorage.setItem("naiwa-ai-api-url",v); refreshAiApiUi(); alert("接口地址已保存到这台设备的浏览器。");
+}
+function resetAiApiUrl(){localStorage.removeItem("naiwa-ai-api-url");refreshAiApiUi();}
+let aiBusy=false,lastAiAt=0;
+async function aiInterpret(resultId){
+  const payload=lastPayload[resultId];
+  if(!payload){alert("先排盘、抽牌或成卦，再点AI解读。");return;}
+  const now=Date.now();
+  if(aiBusy){alert("AI正在解读，等它写完再点。");return;}
+  if(now-lastAiAt<8000){alert("点太快了，隔几秒再试，避免刷接口。");return;}
+  const slot=$(resultId).querySelector(".ai-slot");
+  const url=getAiApiUrl();
+  aiBusy=true; lastAiAt=now;
+  if(slot)slot.innerHTML='<div class="result">AI正在解读，盘面已发到接口，稍等……</div>';
+  const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),70000);
+  try{
+    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,
+      body:JSON.stringify({type:payload.type,question:payload.question||"",chart:payload.chart,localReading:payload.localReading||""})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||!data.text){
+      const msg=data.message||data.error||("接口返回 "+res.status);
+      throw new Error(msg);
+    }
+    if(slot)slot.innerHTML=`<h3>AI解读${data.provider?"（"+esc(data.provider)+"）":""}</h3><div class="result">${esc(data.text)}</div>`;
+    $(resultId).dataset.text=data.text;
+    saveRecord(payload.type+"AI解读",payload.title||payload.question||payload.type,data.text);
+  }catch(e){
+    const reason=e&&e.name==="AbortError"?"接口超时":(e&&e.message?e.message:String(e));
+    if(slot)slot.innerHTML=`<div class="result">AI解读没接通：${esc(reason)}\n\n多半是后端接口还没部署、接口地址没改对，或 Worker 环境变量没填。先看 README 的部署步骤。\n上面保留的是本地模板解读兜底，可以先看，也可以复制盘面找奶蛙解。</div>`;
+  }finally{clearTimeout(timer);aiBusy=false;}
+}
+function parseDate(id){const v=$(id).value; if(!v)return null; const [y,m,d]=v.split("-").map(Number); return {y,m,d,str:v};}
+function runBazi(){
+  const dt=parseDate("bDate"); if(!dt){alert("先填出生日期。");return;}
+  const known=$("bTimeKnown").value==="yes";
+  const time=$("bTime").value||"12:00", hour=Number(time.split(":")[0]);
+  const p=baziPillars(dt.y,dt.m,dt.d,hour,known);
+  const arr=[p.year,p.month,p.day,p.hour].filter(Boolean);
+  const labels=["年柱","月柱","日柱","时柱"];
+  const html=`<div class="pillars">${arr.map((x,i)=>`<div class="pillar">${labels[i]}<b>${x}</b>${tenGod(p.day[0],x[0])}</div>`).join("")}</div>
+  <p class="hint">五行计数：${Object.entries(elemCounts(arr)).map(([k,v])=>k+v).join(" · ")}</p>`;
+  const text=baziReading($("bName").value.trim(),$("bGender").value,dt.str,known?time:"",$("bPlace").value.trim(),p);
+  const chart={name:$("bName").value.trim(),gender:$("bGender").value,birthDate:dt.str,birthTime:known?time:"时辰未知",place:$("bPlace").value.trim(),pillars:{year:p.year,month:p.month,day:p.day,hour:p.hour||"未知"},tenGods:arr.map(x=>tenGod(p.day[0],x[0])),elements:elemCounts(arr)};
+  showResult("bResult",html,text,{type:"八字",title:`${$("bName").value||"未填姓名"} ${dt.str}`,question:"",chart});
+  saveRecord("八字",`${$("bName").value||"未填姓名"} ${dt.str}`,text);
+}
+function runAstro(){
+  const dt=parseDate("aDate"); if(!dt){alert("先填出生日期。");return;}
+  const time=$("aTime").value||"12:00"; const [hh,mm]=time.split(":").map(Number);
+  const tz=Number($("aTz").value||8);
+  const utc=Date.UTC(dt.y,dt.m-1,dt.d,hh,mm)-tz*3600000;
+  const jd=utc/86400000+2440587.5;
+  const pos=astroPositions(jd);
+  const [lat,lon]=$("aCity").value.split(",").map(Number);
+  const {asc,mc}=ascMc(jd,lat,lon);
+  const rows=[["上升",asc],["天顶",mc],...Object.entries(pos)];
+  const html=`<table><tr><th>项目</th><th>星座</th><th>度数</th></tr>${rows.map(([k,v])=>`<tr><td>${k}</td><td>${signOf(v)}座</td><td>${(norm360(v)%30).toFixed(1)}°</td></tr>`).join("")}</table>`;
+  const text=astroReading($("aName").value.trim(),$("aGender").value,dt.str,time,pos,asc,mc);
+  const chart={name:$("aName").value.trim(),gender:$("aGender").value,birthDate:dt.str,birthTime:time,city:$("aCity").selectedOptions[0].textContent,positions:Object.fromEntries(rows.map(([k,v])=>[k,signOf(v)+"座"+(norm360(v)%30).toFixed(1)+"°"]))};
+  showResult("aResult",html,text,{type:"星盘",title:`${$("aName").value||"未填姓名"} ${dt.str}`,question:"",chart});
+  saveRecord("星盘",`${$("aName").value||"未填姓名"} ${dt.str}`,text);
+}
+const SPREAD_POS={1:["核心指引"],3:["现状","过程","结果"],5:["现状","阻碍","助力","建议","结果"]};
+function buildManualTarot(){
+  const n=Number($("tSpread").value), pos=SPREAD_POS[n];
+  $("manualTarot").innerHTML=pos.map((p,i)=>`<div class="grid three" style="margin-bottom:12px">
+    <div><label>位置${i+1}</label><input id="mp${i}" value="${p}"></div>
+    <div><label>牌名</label><select id="mc${i}">${TAROT.map(c=>`<option>${c}</option>`).join("")}</select></div>
+    <div><label>正逆位</label><select id="mr${i}"><option value="0">正位</option><option value="1">逆位</option></select></div>
+  </div>`).join("");
+}
+function renderTarot(cards,manual){
+  const html=`<div class="cards">${cards.map(c=>`<div class="tarotcard"><div>${esc(c.position)}</div><b class="${c.reversed?"rev":""}">${esc(c.name)}</b><div>${c.reversed?"逆位":"正位"}</div><p class="hint">${esc(tarotMeaning(c.name))}</p></div>`).join("")}</div>`;
+  const text=tarotReading($("tQuestion").value.trim(),cards,manual);
+  const chart={question:$("tQuestion").value.trim(),manual,cards:cards.map(c=>({position:c.position,name:c.name,orientation:c.reversed?"逆位":"正位"}))};
+  showResult("tResult",html,text,{type:"塔罗",title:$("tQuestion").value||"塔罗",question:$("tQuestion").value.trim(),chart});
+  saveRecord("塔罗",$("tQuestion").value||"塔罗",text);
+}
+function drawTarot(){
+  const n=Number($("tSpread").value), pos=SPREAD_POS[n];
+  const deck=[...TAROT].sort(()=>Math.random()-0.5).slice(0,n);
+  renderTarot(deck.map((name,i)=>({name,position:pos[i],reversed:Math.random()<0.35})),false);
+}
+function runManualTarot(){
+  const n=Number($("tSpread").value);
+  const cards=Array.from({length:n},(_,i)=>({position:$("mp"+i).value||SPREAD_POS[n][i],name:$("mc"+i).value,reversed:$("mr"+i).value==="1"}));
+  renderTarot(cards,true);
+}
+let throws=[];
+function throwFromCoins(coins){ // true=阳(菊花), false=阴(字面)
+  const yangCount=coins.filter(Boolean).length;
+  if(yangCount===3)return{name:"老阳",yang:true,moving:true,coins};
+  if(yangCount===2)return{name:"少阴",yang:false,moving:false,coins};
+  if(yangCount===1)return{name:"少阳",yang:true,moving:false,coins};
+  return{name:"老阴",yang:false,moving:true,coins};
+}
+function renderLines(){
+  const labels=["初爻","二爻","三爻","四爻","五爻","上爻"];
+  $("lProgress").textContent=`已摇 ${throws.length} / 6 次${throws.length<6?"，下一摇是"+labels[throws.length]:"，成卦了"}`;
+  $("lLines").innerHTML=[...throws].reverse().map((t,ri)=>{
+    const i=throws.length-1-ri;
+    return `<div class="line"><span class="mark">${labels[i]}</span><span class="bar">${t.yang?'<span class="seg"></span>':'<span class="seg"></span><span class="seg"></span>'}</span><span class="mark">${t.name}${t.moving?" 动":""}</span></div>`;
+  }).join("");
+  if(throws.length===6){
+    const text=liuyaoReading($("lQuestion").value.trim(),throws);
+    const lines=throws.map(t=>t.yang?1:0);
+    const changed=throws.map(t=>t.moving?(t.yang?0:1):(t.yang?1:0));
+    const chart={question:$("lQuestion").value.trim(),throws:throws.map((t,i)=>({line:i+1,name:t.name,yang:t.yang,moving:t.moving})),mainHexagram:hexName(lines),changedHexagram:hexName(changed),movingLines:throws.map((t,i)=>t.moving?i+1:null).filter(Boolean)};
+    showResult("lResult","",text,{type:"六爻",title:$("lQuestion").value||"六爻",question:$("lQuestion").value.trim(),chart});
+    saveRecord("六爻",$("lQuestion").value||"六爻",text);
+  }
+}
+function setCoins(coins){
+  coins.forEach((c,i)=>{$( "coin"+(i+1)).textContent=c?"菊":"字";});
+}
+function shakeOnce(){
+  if(throws.length>=6){alert("已经成卦了，重摇请点重摇。");return;}
+  const mode=$("lMode").value;
+  if(mode==="system"){
+    throws=[];
+    for(let i=0;i<6;i++){const coins=[0,0,0].map(()=>Math.random()<0.5);throws.push(throwFromCoins(coins));}
+    setCoins(throws[5].coins); renderLines(); return;
+  }
+  if(mode==="coin"){
+    const coins=[0,1,2].map(i=>$("pick"+i).value==="yang");
+    setCoins(coins); throws.push(throwFromCoins(coins)); renderLines(); return;
+  }
+  const coins=[0,0,0].map(()=>Math.random()<0.5);
+  setCoins(coins); throws.push(throwFromCoins(coins)); renderLines();
+}
+function undoLine(){throws.pop();$("lResult").innerHTML="";renderLines();}
+function resetLiuyao(){
+  throws=[];$("lResult").innerHTML="";setCoins([true,true,true]);
+  $("coin1").textContent="?";$("coin2").textContent="?";$("coin3").textContent="?";
+  const mode=$("lMode").value;
+  $("shakeBtn").textContent=mode==="system"?"系统一键成卦":mode==="coin"?"点选确认这一爻":"摇一次";
+  $("coinPick").innerHTML=mode==="coin"?[1,2,3].map(i=>`<div><label>第${i}枚铜钱</label><select id="pick${i-1}"><option value="yang">菊花面（阳）</option><option value="yin">1元字面（阴）</option></select></div>`).join(""):"";
+  renderLines();
+}
+function renderRecords(){
+  const arr=JSON.parse(localStorage.getItem("naiwa-records")||"[]");
+  $("recordList").innerHTML=arr.length?arr.map(r=>`<div class="record"><b>${esc(r.type)} · ${esc(r.title)}</b><div class="hint">${esc(r.time)}</div><pre>${esc(r.text)}</pre>
+  <div class="btnrow"><button class="secondary" onclick="copyRecord(${r.id})">复制</button><button class="danger" onclick="deleteRecord(${r.id})">删除</button></div></div>`).join(""):'<p class="hint">还没有记录，先去算一卦。</p>';
+}
+function copyRecord(id){const arr=JSON.parse(localStorage.getItem("naiwa-records")||"[]");const r=arr.find(x=>x.id===id);if(r)copyText(r.text);}
+function deleteRecord(id){const arr=JSON.parse(localStorage.getItem("naiwa-records")||"[]").filter(x=>x.id!==id);localStorage.setItem("naiwa-records",JSON.stringify(arr));renderRecords();}
+function clearRecords(){if(confirm("清空全部记录？")){localStorage.removeItem("naiwa-records");renderRecords();}}
+document.querySelectorAll("nav button").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));btn.classList.add("active");
+  document.querySelectorAll("main section").forEach(s=>s.classList.remove("show"));$(btn.dataset.tab).classList.add("show");
+  if(btn.dataset.tab==="records")renderRecords();
+  window.scrollTo({top:0,behavior:"smooth"});
+}));
+buildManualTarot(); resetLiuyao(); refreshAiApiUi();
+if(typeof module!=="undefined")module.exports={baziPillars,hexName,astroPositions,ascMc,signOf};
+</script>
+</body>
+</html>
